@@ -91,7 +91,7 @@ builder.ConfigureServices((host, services) =>
     var countryConfigListSettings = new CountryConfigListSettings(host.Configuration["CountryConfigList:Url"]!);
     var defaultRepliesSettings = new DefaultRepliesSettings(host.Configuration["DefaultReplies:Url"]!);
     var internetGameDatabaseSettings = new InternetGameDatabaseSettings(host.Configuration["InternetGameDatabase:ClientId"]!,
-        host.Configuration["InternetGameDatabase:ClientSecret"]!);
+        host.Configuration["InternetGameDatabase:ClientSecret"]!, host.Configuration["InternetGameDatabase:WebsiteUrl"]!);
     var websiteApiSettings = new WebsiteApiSettings(host.Configuration["WebsiteApi:BaseUrl"]!);
     var applicationEmojiSettings = new ApplicationEmojiSettings(
         host.Configuration["ApplicationEmojis:FixTweet"]!,

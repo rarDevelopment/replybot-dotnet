@@ -11,4 +11,13 @@ public class InternetGameDatabaseApi(IGDBClient igdbClient)
         var games = await igdbClient.QueryAsync<Game>(IGDBClient.Endpoints.Games, query: queryFields);
         return games.ToList();
     }
+
+    public async Task<IReadOnlyList<GameTimeToBeat>> GetGameTimes(IEnumerable<long?> ids)
+    {
+        ids = ids.Where(id => id != null);
+        var idList = string.Join(",", ids);
+        var queryFields = $"fields game_id,hastily,normally,completely,count; where game_id = ({idList}); limit 500;";
+        var gameTimeToBeats = await igdbClient.QueryAsync<GameTimeToBeat>(IGDBClient.Endpoints.GameTimeToBeats, query: queryFields);
+        return gameTimeToBeats.ToList();
+    }
 }
