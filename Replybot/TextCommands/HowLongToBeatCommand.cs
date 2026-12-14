@@ -8,6 +8,7 @@ using Replybot.TextCommands.Models;
 namespace Replybot.TextCommands;
 
 public class HowLongToBeatCommand(InternetGameDatabaseSettings internetGameDatabaseSettings,
+        HowLongToBeatSettings howLongToBeatSettings,
         InternetGameDatabaseApi internetGameDatabaseApi,
         IDiscordFormatter discordFormatter,
         ILogger<DiscordBot> logger)
@@ -16,6 +17,7 @@ public class HowLongToBeatCommand(InternetGameDatabaseSettings internetGameDatab
     private const string UrlKeyword = "{{URL}}";
     private const string QueryKeyword = "{{QUERY}}";
     private const string SearchUrlTemplate = $"{UrlKeyword}search?utf8=✓&q={QueryKeyword}";
+    private const string HltbSearchUrlTemplate = $"{UrlKeyword}?q={QueryKeyword}#search";
     private const string SearchTermKey = "searchTerm";
     private const string TriggerRegexPattern = $"(hltb|how long to beat|game length) +(?<{SearchTermKey}>(.*))\\??";
     private readonly TimeSpan _matchTimeout = TimeSpan.FromMilliseconds(100);
@@ -52,47 +54,44 @@ public class HowLongToBeatCommand(InternetGameDatabaseSettings internetGameDatab
                 SearchUrlTemplate
                     .Replace(UrlKeyword, internetGameDatabaseSettings.WebsiteUrl)
                     .Replace(QueryKeyword, Uri.EscapeDataString(searchText));
+            var hltbSearchUrl =
+                HltbSearchUrlTemplate
+                    .Replace(UrlKeyword, howLongToBeatSettings.BaseUrl)
+                    .Replace(QueryKeyword, Uri.EscapeDataString(searchText));
 
             try
             {
                 var gamesFound = await internetGameDatabaseApi.SearchGames(searchText);
                 if (gamesFound.Count <= 0)
                 {
-                    return BuildErrorEmbedWithUserFooter(message, searchUrl);
+                    return BuildErrorEmbed(message, searchUrl, hltbSearchUrl);
                 }
 
                 var gameIds = gamesFound.Select(g => g.Id).Where(id => id != null);
                 var gameTimes = await internetGameDatabaseApi.GetGameTimes(gameIds);
-
-                if (gameTimes.Count == 0)
-                {
-                    return BuildErrorEmbedWithUserFooter(message, searchUrl);
-                }
 
                 var embedFieldBuilders = new List<EmbedFieldBuilder>();
 
                 foreach (var game in gamesFound)
                 {
                     var gameTime = gameTimes.FirstOrDefault(gt => gt.GameId == game.Id);
-                    if (gameTime?.Normally == null && gameTime?.Hastily == null && gameTime?.Completely == null)
-                    {
-                        continue;
-                    }
-                    var mainStoryOnly = gameTime.Hastily != null ? ConvertSecondsToHoursForDisplay(gameTime.Hastily.Value, 1) : (decimal?)null;
-                    var mainStoryPlusSome = gameTime.Normally != null ? ConvertSecondsToHoursForDisplay(gameTime.Normally!.Value, 1) : (decimal?)null;
-                    var completionist = gameTime.Completely != null ? ConvertSecondsToHoursForDisplay(gameTime.Completely.Value, 1) : (decimal?)null;
+
+                    var mainStoryOnly = gameTime?.Hastily != null ? ConvertSecondsToHoursForDisplay(gameTime.Hastily.Value, 1) : (decimal?)null;
+                    var mainStoryPlusSome = gameTime?.Normally != null ? ConvertSecondsToHoursForDisplay(gameTime.Normally!.Value, 1) : (decimal?)null;
+                    var completionist = gameTime?.Completely != null ? ConvertSecondsToHoursForDisplay(gameTime.Completely.Value, 1) : (decimal?)null;
 
                     var messageForField =
                         (mainStoryOnly != null
                             ? $"Mainline Only: {FormatHoursForDisplay(mainStoryOnly.Value)}\n"
                             : "")
-                        + (mainStoryPlusSome != null ? $"Mainline with Some Side Stuff: {FormatHoursForDisplay(mainStoryPlusSome.Value)}\n" : "")
+                        + (mainStoryPlusSome != null ? $"With Some Side Stuff: {FormatHoursForDisplay(mainStoryPlusSome.Value)}\n" : "")
                         + (completionist != null
                             ? $"Completionist: {FormatHoursForDisplay(completionist.Value)}\n"
                             : "")
-                        + $"[More Info]({game.Url})";
+                        + $"[More Info on IGDB]({game.Url})"
+                        + $"\n[Search HLTB instead]({hltbSearchUrl})";
 
-                    if (mainStoryPlusSome == 0 && mainStoryOnly == 0 && completionist == 0)
+                    if (mainStoryPlusSome == null && mainStoryOnly == null && completionist == null)
                     {
                         messageForField =
                             $"_It looks like this game might not have any information (yet?)_\n{messageForField}";
@@ -137,14 +136,15 @@ public class HowLongToBeatCommand(InternetGameDatabaseSettings internetGameDatab
             message.Author);
     }
 
-    private Embed BuildErrorEmbedWithUserFooter(SocketMessage message, string searchUrl)
+    private Embed BuildErrorEmbed(SocketMessage message, string searchUrl, string hltbSearchUrl)
     {
         var embedFieldBuilder = new List<EmbedFieldBuilder>
         {
             new()
             {
                 Name = "Want to search on the website instead?",
-                Value = $"[Click here to try a manual search]({searchUrl})",
+                Value = $"[Click here to try a manual search]({searchUrl})" +
+                        $"\n[Search HLTB instead]({hltbSearchUrl})",
                 IsInline = false
             }
         };
