@@ -74,25 +74,25 @@ public class HowLongToBeatCommand(InternetGameDatabaseSettings internetGameDatab
                 foreach (var game in gamesFound)
                 {
                     var gameTime = gameTimes.FirstOrDefault(gt => gt.GameId == game.Id);
-                    if (gameTime?.Normally == null)
+                    if (gameTime?.Normally == null && gameTime?.Hastily == null && gameTime?.Completely == null)
                     {
                         continue;
                     }
-                    var mainStoryHours = ConvertSecondsToHoursForDisplay(gameTime.Normally!.Value, 1);
-                    var mainStoryPlusSides = gameTime.Hastily != null ? ConvertSecondsToHoursForDisplay(gameTime.Hastily.Value, 1) : (decimal?)null;
+                    var mainStoryOnly = gameTime.Hastily != null ? ConvertSecondsToHoursForDisplay(gameTime.Hastily.Value, 1) : (decimal?)null;
+                    var mainStoryPlusSome = gameTime.Normally != null ? ConvertSecondsToHoursForDisplay(gameTime.Normally!.Value, 1) : (decimal?)null;
                     var completionist = gameTime.Completely != null ? ConvertSecondsToHoursForDisplay(gameTime.Completely.Value, 1) : (decimal?)null;
 
                     var messageForField =
-                        $"Normally: {FormatHoursForDisplay(mainStoryHours)}\n"
-                        + (mainStoryPlusSides != null
-                            ? $"Hastily: {FormatHoursForDisplay(mainStoryPlusSides.Value)}\n"
+                        (mainStoryOnly != null
+                            ? $"Mainline Only: {FormatHoursForDisplay(mainStoryOnly.Value)}\n"
                             : "")
+                        + (mainStoryPlusSome != null ? $"Mainline with Some Side Stuff: {FormatHoursForDisplay(mainStoryPlusSome.Value)}\n" : "")
                         + (completionist != null
                             ? $"Completionist: {FormatHoursForDisplay(completionist.Value)}\n"
                             : "")
                         + $"[More Info]({game.Url})";
 
-                    if (mainStoryHours == 0 && mainStoryPlusSides == 0 && completionist == 0)
+                    if (mainStoryPlusSome == 0 && mainStoryOnly == 0 && completionist == 0)
                     {
                         messageForField =
                             $"_It looks like this game might not have any information (yet?)_\n{messageForField}";
