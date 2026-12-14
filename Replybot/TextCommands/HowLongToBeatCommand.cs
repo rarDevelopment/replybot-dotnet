@@ -20,6 +20,7 @@ public class HowLongToBeatCommand(InternetGameDatabaseSettings internetGameDatab
     private const string HltbSearchUrlTemplate = $"{UrlKeyword}?q={QueryKeyword}#search";
     private const string SearchTermKey = "searchTerm";
     private const string TriggerRegexPattern = $"(hltb|how long to beat|game length) +(?<{SearchTermKey}>(.*))\\??";
+    private const int MaxGames = 5;
     private readonly TimeSpan _matchTimeout = TimeSpan.FromMilliseconds(100);
 
     public bool CanHandle(TextCommandReplyCriteria replyCriteria)
@@ -67,12 +68,13 @@ public class HowLongToBeatCommand(InternetGameDatabaseSettings internetGameDatab
                     return BuildErrorEmbed(message, searchUrl, hltbSearchUrl);
                 }
 
-                var gameIds = gamesFound.Select(g => g.Id).Where(id => id != null);
+                var gamesToProcess = gamesFound.Take(MaxGames).ToList();
+                var gameIds = gamesToProcess.Select(g => g.Id).Where(id => id != null);
                 var gameTimes = await internetGameDatabaseApi.GetGameTimes(gameIds);
 
                 var embedFieldBuilders = new List<EmbedFieldBuilder>();
 
-                foreach (var game in gamesFound)
+                foreach (var game in gamesToProcess)
                 {
                     var gameTime = gameTimes.FirstOrDefault(gt => gt.GameId == game.Id);
 

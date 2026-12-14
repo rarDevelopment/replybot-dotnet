@@ -21,7 +21,7 @@ public class InternetGameDatabaseApi(IGDBClient igdbClient)
     {
         ids = ids.Where(id => id != null);
         var idList = string.Join(",", ids);
-        var queryFields = $"fields game_id,hastily,normally,completely,count; where game_id = ({idList}); limit 500;";
+        var queryFields = $"fields game_id,hastily,normally,completely,count; where game_id = ({idList}); limit 50;";
         var gameTimeToBeats = await igdbClient.QueryAsync<GameTimeToBeat>(IGDBClient.Endpoints.GameTimeToBeats, query: queryFields);
         return gameTimeToBeats.ToList();
     }
