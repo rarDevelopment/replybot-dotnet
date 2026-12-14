@@ -99,11 +99,11 @@ Admins can use the `/set-fix-tiktok-reactions` command to turn this on or off.
 
 Admins can use the `/set-fix-tweet-reactions` command to turn this on or off.
 
-## Video Game Length Estimates (using [HowLongToBeat](https://howlongtobeat.com/))
+## Video Game Length Estimates (using [IGDB](https://igdb.com/))
 
 Use `Toby hltb [game here]` or `Toby how long to beat [game here]` and Toby will tell you how long that game is.
 
-## Video Game Release Dates (using [IGDB](https://www.igdb.com/))
+## Video Game Release Dates (using [IGDB](https://igdb.com/))
 
 Use `Toby when did [game here] come out` or `Toby when will [game here] release?` (or a few other possible wordings) and Toby will tell you the release date(s) that game.
 

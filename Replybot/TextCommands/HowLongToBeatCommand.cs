@@ -7,19 +7,20 @@ using Replybot.TextCommands.Models;
 
 namespace Replybot.TextCommands;
 
-public class HowLongToBeatCommand(HowLongToBeatSettings howLongToBeatSettings,
-        HowLongToBeatApi howLongToBeatApi,
+public class HowLongToBeatCommand(InternetGameDatabaseSettings internetGameDatabaseSettings,
+        HowLongToBeatSettings howLongToBeatSettings,
+        InternetGameDatabaseApi internetGameDatabaseApi,
         IDiscordFormatter discordFormatter,
         ILogger<DiscordBot> logger)
     : ITextCommand
 {
     private const string UrlKeyword = "{{URL}}";
     private const string QueryKeyword = "{{QUERY}}";
-    private const string GameIdKeyword = "{{GAME_ID}}";
-    private const string SearchUrlTemplate = $"{UrlKeyword}?q={QueryKeyword}#search";
-    private const string GameUrlTemplate = $"{UrlKeyword}game?id={GameIdKeyword}";
+    private const string SearchUrlTemplate = $"{UrlKeyword}search?utf8=✓&q={QueryKeyword}";
+    private const string HltbSearchUrlTemplate = $"{UrlKeyword}?q={QueryKeyword}#search";
     private const string SearchTermKey = "searchTerm";
     private const string TriggerRegexPattern = $"(hltb|how long to beat|game length) +(?<{SearchTermKey}>(.*))\\??";
+    private const int MaxGames = 5;
     private readonly TimeSpan _matchTimeout = TimeSpan.FromMilliseconds(100);
 
     public bool CanHandle(TextCommandReplyCriteria replyCriteria)
@@ -52,50 +53,47 @@ public class HowLongToBeatCommand(HowLongToBeatSettings howLongToBeatSettings,
             var searchText = match.Groups[SearchTermKey].Value.CleanString();
             var searchUrl =
                 SearchUrlTemplate
+                    .Replace(UrlKeyword, internetGameDatabaseSettings.WebsiteUrl)
+                    .Replace(QueryKeyword, Uri.EscapeDataString(searchText));
+            var hltbSearchUrl =
+                HltbSearchUrlTemplate
                     .Replace(UrlKeyword, howLongToBeatSettings.BaseUrl)
                     .Replace(QueryKeyword, Uri.EscapeDataString(searchText));
 
             try
             {
-                var howLongToBeatInfo = await howLongToBeatApi.GetHowLongToBeatInformation(searchText);
-                if (howLongToBeatInfo == null)
+                var gamesFound = await internetGameDatabaseApi.SearchGames(searchText);
+                if (gamesFound.Count <= 0)
                 {
-                    var embedFieldBuilder = new List<EmbedFieldBuilder>
-                    {
-                        new()
-                        {
-                            Name = "Want to search on the website instead?",
-                            Value = $"[Click here to try a manual search]({searchUrl})",
-                            IsInline = false
-                        }
-                    };
-
-                    return discordFormatter.BuildErrorEmbedWithUserFooter("No Response from How Long To Beat",
-                        "I couldn't get a response from How Long To Beat, probably because they have continued their efforts to thwart anyone to use their API while refusing to provide one. Still working on this.",
-                        message.Author,
-                        embedFieldBuilder,
-                        searchUrl);
+                    return BuildErrorEmbed(message, searchUrl, hltbSearchUrl);
                 }
 
-                var gamesToProcess = howLongToBeatInfo.Data.Take(2);
+                var gamesToProcess = gamesFound.Take(MaxGames).ToList();
+                var gameIds = gamesToProcess.Select(g => g.Id).Where(id => id != null);
+                var gameTimes = await internetGameDatabaseApi.GetGameTimes(gameIds);
 
                 var embedFieldBuilders = new List<EmbedFieldBuilder>();
 
                 foreach (var game in gamesToProcess)
                 {
-                    var mainStoryHours = ConvertSecondsToHoursForDisplay(game.CompMain, 1);
-                    var mainStoryPlusSides = ConvertSecondsToHoursForDisplay(game.CompPlus, 1);
-                    var completionist = ConvertSecondsToHoursForDisplay(game.Comp100, 1);
-                    var allStyles = ConvertSecondsToHoursForDisplay(game.CompAll, 1);
+                    var gameTime = gameTimes.FirstOrDefault(gt => gt.GameId == game.Id);
 
-                    var gameUrl = GameUrlTemplate
-                        .Replace(UrlKeyword, howLongToBeatSettings.BaseUrl)
-                        .Replace(GameIdKeyword, game.GameId.ToString());
+                    var mainStoryOnly = gameTime?.Hastily != null ? ConvertSecondsToHoursForDisplay(gameTime.Hastily.Value, 1) : (decimal?)null;
+                    var mainStoryPlusSome = gameTime?.Normally != null ? ConvertSecondsToHoursForDisplay(gameTime.Normally!.Value, 1) : (decimal?)null;
+                    var completionist = gameTime?.Completely != null ? ConvertSecondsToHoursForDisplay(gameTime.Completely.Value, 1) : (decimal?)null;
 
                     var messageForField =
-                        $"Main Story: {FormatHoursForDisplay(mainStoryHours)}\nMain + Extra: {FormatHoursForDisplay(mainStoryPlusSides)}\n Completionist: {FormatHoursForDisplay(completionist)}\n All Styles: {FormatHoursForDisplay(allStyles)}\n[More Info]({gameUrl})";
+                        (mainStoryOnly != null
+                            ? $"Mainline Only: {FormatHoursForDisplay(mainStoryOnly.Value)}\n"
+                            : "")
+                        + (mainStoryPlusSome != null ? $"With Some Side Stuff: {FormatHoursForDisplay(mainStoryPlusSome.Value)}\n" : "")
+                        + (completionist != null
+                            ? $"Completionist: {FormatHoursForDisplay(completionist.Value)}\n"
+                            : "")
+                        + $"[More Info on IGDB]({game.Url})"
+                        + $"\n[Search HLTB instead]({hltbSearchUrl})";
 
-                    if (mainStoryHours == 0 && mainStoryPlusSides == 0 && completionist == 0 && allStyles == 0)
+                    if (mainStoryPlusSome == null && mainStoryOnly == null && completionist == null)
                     {
                         messageForField =
                             $"_It looks like this game might not have any information (yet?)_\n{messageForField}";
@@ -103,7 +101,7 @@ public class HowLongToBeatCommand(HowLongToBeatSettings howLongToBeatSettings,
 
                     embedFieldBuilders.Add(new EmbedFieldBuilder
                     {
-                        Name = game.GameName,
+                        Name = game.Name,
                         Value = messageForField,
                         IsInline = false
                     });
@@ -119,17 +117,18 @@ public class HowLongToBeatCommand(HowLongToBeatSettings howLongToBeatSettings,
                     IsInline = false
                 });
 
-                return discordFormatter.BuildRegularEmbedWithUserFooter("How Long To Beat",
+                return discordFormatter.BuildRegularEmbedWithUserFooter("Game Times",
                     "",
                     message.Author,
                     embedFieldBuilders,
                     searchUrl);
+
             }
             catch (Exception ex)
             {
-                logger.Log(LogLevel.Error, "Error in HowLongToBeat command - {0}", ex.Message);
-                return discordFormatter.BuildErrorEmbed("How Long To Beat",
-                    $"Hmm, couldn't reach the site, but here's a link to try yourself: {searchUrl}");
+                logger.Log(LogLevel.Error, "Error in Game Times Command - {0}", ex.Message);
+                return discordFormatter.BuildErrorEmbed("Game Times",
+                    $"Hmm, I had an issue, but here's a link to try yourself: {searchUrl}");
             }
         }
 
@@ -139,17 +138,37 @@ public class HowLongToBeatCommand(HowLongToBeatSettings howLongToBeatSettings,
             message.Author);
     }
 
+    private Embed BuildErrorEmbed(SocketMessage message, string searchUrl, string hltbSearchUrl)
+    {
+        var embedFieldBuilder = new List<EmbedFieldBuilder>
+        {
+            new()
+            {
+                Name = "Want to search on the website instead?",
+                Value = $"[Click here to try a manual search]({searchUrl})" +
+                        $"\n[Search HLTB instead]({hltbSearchUrl})",
+                IsInline = false
+            }
+        };
+
+        return discordFormatter.BuildErrorEmbedWithUserFooter("No Game Times Found",
+            "Could not find any game times for that game. Try again, or there could be an issue.",
+            message.Author,
+            embedFieldBuilder,
+            searchUrl);
+    }
+
     private static string FormatHoursForDisplay(decimal mainStoryHours)
     {
         return mainStoryHours == 0 ? "-" : $"{mainStoryHours} hours";
     }
 
-    private static decimal ConvertSecondsToHoursForDisplay(int seconds, int decimalPlaces)
+    private static decimal ConvertSecondsToHoursForDisplay(decimal seconds, int decimalPlaces)
     {
         return Math.Round(ConvertSecondsToHours(seconds), decimalPlaces);
     }
 
-    private static decimal ConvertSecondsToHours(int seconds)
+    private static decimal ConvertSecondsToHours(decimal seconds)
     {
         return seconds / 60m / 60m;
     }
