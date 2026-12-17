@@ -11,6 +11,9 @@ public class InteractionHandler(DiscordSocketClient client, InteractionService h
         await handler.AddModulesAsync(Assembly.GetEntryAssembly(), services);
 
         client.InteractionCreated += HandleInteraction;
+        client.ModalSubmitted += modal => modal.Data.CustomId == SlashCommands.NukeChannelSlashCommand.ModalCustomId
+            ? SlashCommands.NukeChannelSlashCommand.OnModalSubmitted(modal)
+            : Task.CompletedTask;
     }
 
     private async Task HandleInteraction(SocketInteraction interaction)
