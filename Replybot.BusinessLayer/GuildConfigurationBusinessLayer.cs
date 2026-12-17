@@ -289,6 +289,6 @@ public class GuildConfigurationBusinessLayer(IReplyDataLayer replyDataLayer) : I
     public async Task<bool> CanUserAdmin(IGuild guild, IGuildUser user)
     {
         var config = await GetGuildConfiguration(guild);
-        return config.AdminUserIds.Contains(user.Id.ToString());
+        return config != null && config.AdminUserIds.Contains(user.Id.ToString());
     }
 }
