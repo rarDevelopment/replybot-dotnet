@@ -38,6 +38,8 @@ public class ViewSettingsSlashCommand(IGuildConfigurationBusinessLayer guildConf
             message += $"{GetEnabledText(guildConfig.EnableWelcomeMessage)} Member Welcome Message\n";
             message += $"{GetEnabledText(guildConfig.EnableDepartureMessage)} Member Departure Message\n";
             message += $"{GetEnabledText(guildConfig.EnableAvatarMentions)} Mention User on Avatar Announcements\n";
+            message += $"{GetEnabledText(guildConfig.EnableChannelUpdateAnnouncements)} Channel Update Announcements\n";
+            message += $"{GetEnabledText(guildConfig.EnableEmoteUpdateAnnouncements)} Emoji Update Announcements\n";
             message += $"{GetEnabledText(guildConfig.EnableRepeatLinkNotifications)} Recently Repeated Post Notifications\n";
             message += MakeSectionTitle("Link Preview Fixes (as reactions)");
             message += $"{GetEnabledText(guildConfig.EnableFixBlueskyReactions)} Bluesky\n";
@@ -48,8 +50,8 @@ public class ViewSettingsSlashCommand(IGuildConfigurationBusinessLayer guildConf
             message += $"{GetEnabledText(guildConfig.EnableFixThreadsReactions)} Threads\n";
             message += MakeSectionTitle("Fortnite");
             message += $"{GetEnabledText(guildConfig.FortniteMapOnlyNamedLocations)} Map Command: Only Named Locations\n";
-            message += MakeSectionTitle("Logging");
-            message += $"Channel: {(guildConfig.LogChannelId != null ? $"<#{guildConfig.LogChannelId}>" : "Not Set")}\n";
+            //message += MakeSectionTitle("Logging");
+            //message += $"Channel: {(guildConfig.LogChannelId != null ? $"<#{guildConfig.LogChannelId}>" : "Not Set")}\n";
             message += MakeSectionTitle("Bot Managers in this Server");
             message += $"{GetAdminUserDisplayText(guildConfig.AdminUserIds)} (& any users with the Administrator permission)\n";
 

@@ -58,7 +58,8 @@ builder.ConfigureServices((host, services) =>
                              GatewayIntents.MessageContent |
                              GatewayIntents.GuildBans |
                              GatewayIntents.DirectMessages |
-                             GatewayIntents.GuildVoiceStates,
+                             GatewayIntents.GuildVoiceStates |
+                             GatewayIntents.GuildEmojis,
             FormatUsersInBidirectionalUnicode = false,
             AlwaysDownloadUsers = true,
             LogGatewayIntentWarnings = false,
@@ -200,6 +201,7 @@ builder.ConfigureServices((host, services) =>
     services.AddScoped<IEventHandler<UserUnbannedNotification>, UserUnbannedNotificationHandler>();
     services.AddScoped<IEventHandler<ChannelUpdatedNotification>, ChannelUpdatedNotificationHandler>();
     services.AddScoped<IEventHandler<ReactionAddedNotification>, ReactionAddedNotificationHandler>();
+    services.AddScoped<IEventHandler<GuildEmotesUpdatedNotification>, GuildEmotesUpdatedNotificationHandler>();
 
     services.AddHostedService<DiscordBot>();
 

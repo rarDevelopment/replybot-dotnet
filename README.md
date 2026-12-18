@@ -37,6 +37,10 @@ This relates to the avatar change announcements above. You can also have the use
 
 When a channel is renamed or the topic changes, Toby can announce those changes. You can enable or disable these announcements by using the `/set-channel-updates` command.
 
+## Emote Update Announcements
+
+When emotes are added to, removed from, or renamed in the server, Toby can announce those changes. You can enable or disable these announcements by using the `/set-emote-updates` command.
+
 ## Default Replies
 
 By default, Toby has replies to give him some personality. However, if you'd like to turn this off, you can use the `/set-default-replies` command.
@@ -162,3 +166,7 @@ Want to shake the 8-ball? Ask Toby a question and include `Toby 🎱` or `Toby 8
 ## Repeat After Me
 
 Toby can say what you want, just say `toby say [what you want him to say here]`.
+
+## Nuke a Channel
+
+If you want to wipe a text channel clean, you can use the `/nuke-channel` command and select the channel. Toby will ask you to answer some confirmation questions to make extra sure that you want to delete the channel's entire contents. Once confirmed, Toby will delete the channel and re-create it with the same name, topic, category, position, permissions, and other settings, but all of the messages in it will be gone for good. Only server administrators, users who have been allowed to administrate Toby, or users with permission to Manage Channels can use this command.

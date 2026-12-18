@@ -27,4 +27,5 @@ public class GuildConfiguration
     public bool FortniteMapOnlyNamedLocations { get; set; }
     public bool EnableRepeatLinkNotifications { get; set; }
     public bool EnableChannelUpdateAnnouncements { get; set; }
+    public bool EnableEmoteUpdateAnnouncements { get; set; }
 }

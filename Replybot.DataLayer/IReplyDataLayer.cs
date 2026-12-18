@@ -33,4 +33,5 @@ public interface IReplyDataLayer
     Task<bool> SetFortniteMapOnlyNamedLocations(string guildId, bool isEnabled);
     Task<bool> SetEnableRepeatLinkNotifications(string guildId, bool isEnabled);
     Task<bool> SetEnableChannelUpdates(string guildId, bool isEnabled);
+    Task<bool> SetEnableEmoteUpdates(string guildId, bool isEnabled);
 }
