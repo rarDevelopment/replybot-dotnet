@@ -59,6 +59,8 @@ public class GuildConfigurationEntity
     public bool EnableRepeatLinkNotifications { get; set; }
     [BsonElement("enableChannelUpdateAnnouncements")]
     public bool EnableChannelUpdateAnnouncements { get; set; }
+    [BsonElement("enableEmoteUpdateAnnouncements")]
+    public bool EnableEmoteUpdateAnnouncements { get; set; }
 
     public GuildConfiguration ToDomain()
     {
@@ -88,7 +90,8 @@ public class GuildConfigurationEntity
             EnableLoggingUserUnBans = EnableLoggingUserUnBans,
             FortniteMapOnlyNamedLocations = FortniteMapOnlyNamedLocations,
             EnableRepeatLinkNotifications = EnableRepeatLinkNotifications,
-            EnableChannelUpdateAnnouncements = EnableChannelUpdateAnnouncements
+            EnableChannelUpdateAnnouncements = EnableChannelUpdateAnnouncements,
+            EnableEmoteUpdateAnnouncements = EnableEmoteUpdateAnnouncements,
         };
     }
 }

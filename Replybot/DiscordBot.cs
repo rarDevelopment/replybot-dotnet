@@ -85,6 +85,7 @@ public class DiscordBot(DiscordSocketClient client,
         client.UserJoined += user => Publish(new UserJoinedNotification(user));
         client.ReactionAdded += (cacheableMessage, cacheableChannel, reaction) => Publish(new ReactionAddedNotification(cacheableMessage, cacheableChannel, reaction));
         client.ChannelUpdated += (oldChannel, newChannel) => Publish(new ChannelUpdatedNotification(oldChannel, newChannel));
+        client.GuildUpdated += (oldGuild, newGuild) => Publish(new GuildEmotesUpdatedNotification(oldGuild, newGuild));
     }
 
     private Task Publish<TEvent>(TEvent @event) where TEvent : class
